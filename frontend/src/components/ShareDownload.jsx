@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { fetchShareInfo, downloadShare } from '../api';
+import { fetchShareInfo, checkShare, startShareDownload } from '../api';
 
 const TOKEN_LEN = 6;
 
@@ -133,21 +133,12 @@ export default function ShareDownload({ showToast }) {
     setDlError(null);
     setDownloading(true);
     try {
-      const { ok, status, res } = await downloadShare(id, full);
+      const { ok, status, data } = await checkShare(id, full);
       if (!ok) {
-        const err = await res.json().catch(() => ({}));
-        setDlError(err.error || (status === 401 ? 'Invalid token.' : status === 410 ? 'This link has expired.' : 'Download failed.'));
+        setDlError(data.error || (status === 401 ? 'Invalid token.' : status === 410 ? 'This link has expired.' : 'Download failed.'));
         return;
       }
-      const blob = await res.blob();
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement('a');
-      a.href     = url;
-      a.download = info?.fileName || 'download';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      startShareDownload(id, full);
       setDone(true);
     } catch {
       setDlError('Download failed. Please try again.');
@@ -194,7 +185,7 @@ export default function ShareDownload({ showToast }) {
           <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
             <span className="material-icons-round" style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem', color: 'var(--success, #22c55e)' }}>check_circle</span>
             <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.5rem' }}>
-              <strong>{info.fileName}</strong> downloaded.
+              <strong>{info.fileName}</strong> is downloading — check your browser's downloads.
             </p>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
               That token has been used. Need another copy? Ask the sender for a new token.

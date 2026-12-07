@@ -117,37 +117,62 @@ public class ShareController {
         ));
     }
 
-    /** Download using a one-time token — public, no auth. */
-    @GetMapping("/api/share/{id}/download")
-    public ResponseEntity<?> download(@PathVariable String id, @RequestParam String token) throws IOException {
+    private record Checked(ResponseEntity<Map<String, Object>> error,
+                           FileShare share, FileShareToken tok, Path target) {}
+
+    private static Checked rejected(int status, String message) {
+        return new Checked(ResponseEntity.status(status).body(Map.of("error", message)), null, null, null);
+    }
+
+    /** Everything a download needs to be true, without using the token up. */
+    private Checked validate(String id, String token) throws IOException {
         FileShare share = shareRepo.findById(id).orElse(null);
         if (share == null)
-            return ResponseEntity.status(404).body(Map.of("error", "Share not found"));
+            return rejected(404, "Share not found");
         if (Instant.now().isAfter(share.getExpiresAt()))
-            return ResponseEntity.status(410).body(Map.of("error", "This link has expired"));
+            return rejected(410, "This link has expired");
 
         FileShareToken tok = tokenRepo
             .findByShareIdAndTokenIgnoreCaseAndUsedFalse(id, token.trim())
             .orElse(null);
         if (tok == null)
-            return ResponseEntity.status(401).body(Map.of("error", "Invalid or already-used token"));
+            return rejected(401, "Invalid or already-used token");
 
         Path userRoot = PathUtils.userDir(uploadDir, share.getOwnerUsername());
         Path target   = PathUtils.safePath(userRoot, share.getFilePath());
         if (target == null || !Files.exists(target))
-            return ResponseEntity.status(404).body(Map.of("error", "File no longer exists"));
+            return rejected(404, "File no longer exists");
 
-        tok.setUsed(true);
-        tokenRepo.save(tok);
-        log.info("[SHARE] download shareId={} file={}", id, share.getFilePath());
+        return new Checked(null, share, tok, target);
+    }
 
-        String encoded = URLEncoder.encode(share.getFileName(), StandardCharsets.UTF_8)
+    /**
+     * Would this token download right now? Does not use it up, so the page can show an error
+     * before it hands the real download to the browser — which gets no chance to show one.
+     */
+    @GetMapping("/api/share/{id}/check")
+    public ResponseEntity<Map<String, Object>> check(@PathVariable String id, @RequestParam String token) throws IOException {
+        Checked c = validate(id, token);
+        return c.error() != null ? c.error() : ResponseEntity.ok(Map.of("valid", true));
+    }
+
+    /** Download using a one-time token — public, no auth. */
+    @GetMapping("/api/share/{id}/download")
+    public ResponseEntity<?> download(@PathVariable String id, @RequestParam String token) throws IOException {
+        Checked c = validate(id, token);
+        if (c.error() != null) return c.error();
+
+        c.tok().setUsed(true);
+        tokenRepo.save(c.tok());
+        log.info("[SHARE] download shareId={} file={}", id, c.share().getFilePath());
+
+        String encoded = URLEncoder.encode(c.share().getFileName(), StandardCharsets.UTF_8)
                                    .replace("+", "%20");
         return ResponseEntity.ok()
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encoded)
             .contentType(MediaType.APPLICATION_OCTET_STREAM)
-            .contentLength(Files.size(target))
-            .body(new FileSystemResource(target));
+            .contentLength(Files.size(c.target()))
+            .body(new FileSystemResource(c.target()));
     }
 
     private String generateToken() {

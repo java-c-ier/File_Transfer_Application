@@ -44,8 +44,8 @@ public class SecurityConfig {
                 // Public: OTP request + verify, health check, session check
                 .requestMatchers("/api/auth/login/request-otp", "/api/auth/login/verify-otp",
                         "/api/health", "/api/auth/me").permitAll()
-                // Public GET: share info + one-time download (POST /api/share requires auth)
-                .requestMatchers(HttpMethod.GET, "/api/share/*", "/api/share/*/download").permitAll()
+                // Public GET: share info, token check + one-time download (POST /api/share requires auth)
+                .requestMatchers(HttpMethod.GET, "/api/share/*", "/api/share/*/check", "/api/share/*/download").permitAll()
                 // Admin only
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // All other endpoints (including SSE) require authentication via cookie

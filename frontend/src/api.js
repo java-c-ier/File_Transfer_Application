@@ -196,11 +196,24 @@ export async function fetchShareInfo(id) {
   return { ok: res.ok, status: res.status, data };
 }
 
-export async function downloadShare(id, token) {
+// Tells the page whether the token would work, without using it up.
+export async function checkShare(id, token) {
   const res = await fetch(
-    `${API_BASE()}/api/share/${encodeURIComponent(id)}/download?token=${encodeURIComponent(token)}`
+    `${API_BASE()}/api/share/${encodeURIComponent(id)}/check?token=${encodeURIComponent(token)}`
   );
-  return { ok: res.ok, status: res.status, res };
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+// Hands the download to the browser, which starts saving at once instead of after the whole
+// file has been read into memory. Uses the token, so call checkShare first.
+export function startShareDownload(id, token) {
+  const a = document.createElement('a');
+  a.href = `${API_BASE()}/api/share/${encodeURIComponent(id)}/download?token=${encodeURIComponent(token)}`;
+  a.rel  = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 // ---------------------------------------------------------------------------
