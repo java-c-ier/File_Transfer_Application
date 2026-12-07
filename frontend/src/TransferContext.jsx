@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
-import { createUploadManager, createDownloadManager } from './transferManager';
+import { createUploadManager, createDownloadManager, willUsePicker, startNativeDownload } from './transferManager';
 import TransferPanel from './components/TransferPanel';
 
 // ---------------------------------------------------------------------------
@@ -113,10 +113,19 @@ export function TransferProvider({ showToast, children }) {
   }, [updateTransfer, showToast]);
 
   // ---- download single file -------------------------------------------------
+  // The browser's own download manager starts writing straight away and shows its own progress,
+  // so these skip the transfers panel; only the picker route (large files, Chrome/Edge) uses it.
+  const downloadNatively = useCallback((path, isZip, label) => {
+    startNativeDownload(path, isZip)
+      .then(() => showToast(`Downloading ${label} — check your browser's downloads`, 'info'))
+      .catch(err => showToast('Download failed: ' + err.message, 'error'));
+  }, [showToast]);
+
   const downloadFile = useCallback((filePath, knownSize) => {
     const id       = `dl-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const fileName = filePath.split('/').pop();
-    const manager  = createDownloadManager(filePath, false, knownSize);
+    if (!willUsePicker(false, knownSize)) { downloadNatively(filePath, false, fileName); return; }
+    const manager  = createDownloadManager(filePath, false);
     transferManagers.current[id] = manager;
 
     setTransfers(prev => [...prev, {
@@ -155,12 +164,13 @@ export function TransferProvider({ showToast, children }) {
         default: break;
       }
     });
-  }, [updateTransfer, showToast]);
+  }, [updateTransfer, showToast, downloadNatively]);
 
   // ---- download ZIP ---------------------------------------------------------
   const downloadZip = useCallback((folderPath) => {
     const id         = `dlzip-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const folderName = (folderPath.split('/').pop() || 'files') + '.zip';
+    if (!willUsePicker(true)) { downloadNatively(folderPath, true, folderName); return; }
     const manager    = createDownloadManager(folderPath, true);
     transferManagers.current[id] = manager;
 
@@ -193,7 +203,7 @@ export function TransferProvider({ showToast, children }) {
         default: break;
       }
     });
-  }, [updateTransfer, showToast]);
+  }, [updateTransfer, showToast, downloadNatively]);
 
   // ---- guard tab close / reload while transfers are running -----------------
   const hasActiveTransfers = transfers.some(

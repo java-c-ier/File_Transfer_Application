@@ -3,10 +3,9 @@
  *
  * Uploads  — single streaming XHR per file (no chunking), 4-file parallel,
  *             pause/resume (abort XHR + query server offset), cross-session resume.
- * Downloads — streamed directly to disk via File System Access API (Chrome 86+);
- *             falls back to memory buffer on unsupported browsers.
- *             Regular files support pause/resume via HTTP Range headers.
- *             ZIP downloads stream without buffering (no pause support).
+ * Downloads — large files and ZIPs stream straight to a user-chosen file via the File System
+ *             Access API (Chrome/Edge), with pause/resume over HTTP Range. Everything else
+ *             is handed to the browser's own download manager, which starts immediately.
  */
 
 
@@ -357,51 +356,79 @@ export function createUploadManager(files, currentPath, { onConflict } = {}) {
 // Download Manager
 // ---------------------------------------------------------------------------
 
+// Below this size a download goes straight to the browser's own download manager.
+const SMALL_FILE_THRESHOLD = 200 * 1024 * 1024;
+
+function downloadUrl(filePath, isZip) {
+  const route = isZip ? 'download-zip' : 'download';
+  return `${API_BASE()}/api/${route}?path=${encodeURIComponent(filePath)}`;
+}
+
+/**
+ * True when a download should stream into a file the user picks (Chrome/Edge: large files and
+ * ZIPs, with our own progress and pause/resume). Otherwise use startNativeDownload.
+ */
+export function willUsePicker(isZip = false, knownSize = 0) {
+  const canUsePicker = typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
+  const knownSmallFile = !isZip && knownSize > 0 && knownSize < SMALL_FILE_THRESHOLD;
+  return canUsePicker && !knownSmallFile;
+}
+
+/**
+ * Let the browser download the file itself. It starts writing to disk as soon as the first bytes
+ * arrive and shows its own progress, instead of holding the whole file in memory until it ends.
+ *
+ * A one-byte probe goes first so an expired session or a deleted file shows an error here rather
+ * than the browser saving a small JSON error body as the file. The auth cookie rides along on the
+ * navigation because the app and its API share a site.
+ */
+export async function startNativeDownload(filePath, isZip = false) {
+  const url  = downloadUrl(filePath, isZip);
+  const ctrl = new AbortController();
+  let res;
+  try {
+    res = await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'include', signal: ctrl.signal });
+  } catch (err) {
+    throw new Error(err.message || 'Network error', { cause: err });
+  } finally {
+    ctrl.abort(); // the ZIP route ignores Range, so stop it once the headers are in
+  }
+  // 416 is how an empty file answers a byte range; the real download handles it fine.
+  if (!res.ok && res.status !== 416) {
+    throw new Error(res.status === 401 || res.status === 403
+      ? 'Your session expired — please sign in again'
+      : `Server responded ${res.status}`);
+  }
+  const a = document.createElement('a');
+  a.href = url;
+  a.rel  = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 /**
  * createDownloadManager(filePath, isZip)
  *
- * Strategy:
- *   - Small regular files (< 200 MB, size known from the listing):
- *       Buffer in memory and save via an object URL — downloads SILENTLY to
- *       the browser's default folder, no "Save As" prompt. Matches how
- *       ordinary websites behave.
- *   - Large files (>= 200 MB) and ZIPs, when window.showSaveFilePicker is
- *     available (Chrome/Edge 86+):
- *       Prompt for a save location FIRST, then stream the response body
- *       directly into the file — zero in-memory buffering.
- *       Regular files support pause/resume: the writable stays open while
- *       paused; resume uses a Range request continuing from the byte offset.
- *   - Browsers without the picker API (Firefox / Safari):
- *       Always buffer in memory and trigger a download via an object URL.
- *       For very large files this may exhaust browser memory; a warning is
- *       logged to the console.
+ * Streams the response straight into a file the user picks (File System Access API, Chrome/Edge),
+ * with no in-memory buffering. Regular files support pause/resume: the writable stays open while
+ * paused and resume continues with a Range request from the byte offset. ZIPs cannot pause.
+ * Callers should check willUsePicker() first; if the picker fails, the browser downloads it instead.
  *
  * Returns { start(onEvent), pause(), resume(), cancel(), canPauseResume }
  *
  * Events: started | progress | paused | resumed | complete | cancelled | error
  */
-export function createDownloadManager(filePath, isZip = false, knownSize = 0) {
+export function createDownloadManager(filePath, isZip = false) {
   const baseName = filePath.split('/').pop() || 'download';
   const fileName = isZip ? `${baseName}.zip` : baseName;
-
-  // Files smaller than this download SILENTLY to the browser's default folder
-  // (blob + <a download>), exactly like an ordinary website — no "Save As"
-  // prompt. Larger files (and ZIPs, whose size we can't know up front) use the
-  // File System Access picker so they stream straight to disk without buffering
-  // the whole file in memory. 200 MB sits comfortably within a tab's heap.
-  const SMALL_FILE_THRESHOLD = 200 * 1024 * 1024;
 
   let bytesReceived = 0;
   let totalSize     = 0;
   let status        = 'idle'; // idle | downloading | paused | done | error | cancelled
   let abortCtrl     = null;
   let onEvent       = null;
-
-  // For streaming-to-disk (File System Access API)
-  let fsWritable    = null; // FileSystemWritableFileStream
-
-  // For fallback (memory buffer)
-  let chunks        = [];   // Uint8Array[]
+  let fsWritable    = null;   // FileSystemWritableFileStream
 
   const speedTracker = makeSpeedTracker();
 
@@ -409,15 +436,11 @@ export function createDownloadManager(filePath, isZip = false, knownSize = 0) {
 
   // Build the fetch URL and headers for a given byte offset
   function buildRequest(offset) {
-    const url = isZip
-      ? `${API_BASE()}/api/download-zip?path=${encodeURIComponent(filePath)}`
-      : `${API_BASE()}/api/download?path=${encodeURIComponent(filePath)}`;
-
     const reqHeaders = {};
     if (!isZip && offset > 0) reqHeaders['Range'] = `bytes=${offset}-`;
 
     abortCtrl = new AbortController();
-    return { url, reqHeaders };
+    return { url: downloadUrl(filePath, isZip), reqHeaders };
   }
 
   // Parse total size from response headers (handles both 200 and 206)
@@ -451,10 +474,6 @@ export function createDownloadManager(filePath, isZip = false, knownSize = 0) {
       });
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Streaming-to-disk path (File System Access API)
-  // ---------------------------------------------------------------------------
 
   async function startStreaming(offset) {
     status = 'downloading';
@@ -506,80 +525,6 @@ export function createDownloadManager(filePath, isZip = false, knownSize = 0) {
     emit({ type: 'complete' });
   }
 
-  // ---------------------------------------------------------------------------
-  // Buffered fallback path (Firefox / Safari)
-  // ---------------------------------------------------------------------------
-
-  async function startBuffered(offset) {
-    status = 'downloading';
-    const { url, reqHeaders } = buildRequest(offset);
-
-    let res;
-    try {
-      res = await fetch(url, { headers: reqHeaders, credentials: 'include', signal: abortCtrl.signal });
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      status = 'error';
-      emit({ type: 'error', message: err.message });
-      return;
-    }
-
-    if (!res.ok) {
-      status = 'error';
-      emit({ type: 'error', message: `Server responded ${res.status}` });
-      return;
-    }
-
-    if (totalSize === 0) {
-      totalSize = parseTotalSize(res, offset);
-      emit({ type: 'started', total: totalSize });
-    }
-
-    try {
-      await streamBody(res, async value => { chunks.push(value); });
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      status = 'error';
-      emit({ type: 'error', message: err.message });
-      return;
-    }
-
-    if (status === 'cancelled') { chunks = []; return; }
-    if (status === 'paused' && totalSize > 0 && bytesReceived < totalSize) return;
-
-    status = 'done';
-    triggerBlobSave();
-  }
-
-  function triggerBlobSave() {
-    // Tag the blob as binary. Without an explicit type the blob's MIME is ""
-    // and mobile Chrome content-sniffs it, guesses text/plain, and appends a
-    // ".txt" to the filename (e.g. "cgi-backend.war" → "cgi-backend.war.txt").
-    // application/octet-stream has no canonical extension, so the browser keeps
-    // the name from the download attribute exactly as-is.
-    const blob = new Blob(chunks, { type: 'application/octet-stream' });
-    chunks = [];
-    const url = URL.createObjectURL(blob);
-    const a   = document.createElement('a');
-    a.href    = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    emit({ type: 'complete' });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Public interface
-  // ---------------------------------------------------------------------------
-
-  const canUseFilePicker = typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
-
-  // A known, small regular file downloads silently — skip the picker entirely.
-  const knownSmallFile = !isZip && knownSize > 0 && knownSize < SMALL_FILE_THRESHOLD;
-  const usePicker      = canUseFilePicker && !knownSmallFile;
-
   return {
     /** true for regular files; false for ZIP (server regenerates it on every request) */
     canPauseResume: !isZip,
@@ -587,31 +532,19 @@ export function createDownloadManager(filePath, isZip = false, knownSize = 0) {
     async start(callback) {
       onEvent = callback;
 
-      if (usePicker) {
-        // Prompt for save location BEFORE the fetch so the write stays in-gesture
-        try {
-          const handle  = await window.showSaveFilePicker({ suggestedName: fileName });
-          fsWritable    = await handle.createWritable();
-        } catch (e) {
-          if (e.name === 'AbortError') { emit({ type: 'cancelled' }); return; }
-          // Picker API failed — fall back to buffered download
-          console.warn('showSaveFilePicker unavailable, falling back to memory buffer:', e);
-          startBuffered(0);
-          return;
-        }
-        startStreaming(0);
-      } else {
-        // Silent download: small files, or browsers without the picker API.
-        // Warn only when a genuinely large file is being forced into memory
-        // because the streaming API isn't available at all.
-        if (!canUseFilePicker && (isZip || knownSize > SMALL_FILE_THRESHOLD)) {
-          console.warn(
-            'File System Access API not supported. Large file will be buffered in memory. ' +
-            'Use Chrome or Edge for streaming downloads.'
-          );
-        }
-        startBuffered(0);
+      // Prompt for the save location BEFORE the fetch so the write stays in-gesture
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: fileName });
+        fsWritable   = await handle.createWritable();
+      } catch (e) {
+        if (e.name === 'AbortError') { emit({ type: 'cancelled' }); return; }
+        console.warn('showSaveFilePicker failed, using the browser download instead:', e);
+        startNativeDownload(filePath, isZip)
+          .then(() => emit({ type: 'complete' }))
+          .catch(err => emit({ type: 'error', message: err.message }));
+        return;
       }
+      startStreaming(0);
     },
 
     pause() {
@@ -624,17 +557,12 @@ export function createDownloadManager(filePath, isZip = false, knownSize = 0) {
     resume() {
       if (status !== 'paused') return;
       emit({ type: 'resumed' });
-      if (fsWritable) {
-        startStreaming(bytesReceived);
-      } else {
-        startBuffered(bytesReceived);
-      }
+      startStreaming(bytesReceived);
     },
 
     cancel() {
       status = 'cancelled';
       abortCtrl?.abort();
-      chunks = [];
       emit({ type: 'cancelled' });
     },
 
