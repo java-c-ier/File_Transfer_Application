@@ -332,6 +332,9 @@
   border: none;
   color: var(--text-secondary);
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
   transition: color 0.2s ease, background 0.2s ease;
 }
 

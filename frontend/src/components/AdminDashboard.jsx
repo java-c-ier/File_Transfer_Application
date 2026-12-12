@@ -3,7 +3,9 @@ import { fetchAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser, fet
 import { formatSize } from '../utils';
 import './AdminDashboard.css';
 
-const LIMIT_STEP_MB = 1024; // the +/- buttons move by 1 GB
+const LIMIT_STEP_MB = 1024;   // the +/- buttons move by 1 GB
+const HOLD_DELAY_MS = 400;    // how long a press lasts before it starts repeating
+const HOLD_REPEAT_MS = 90;    // then one step per tick until release
 
 function CustomSelect({ value, onChange, options }) {
   const [open, setOpen]       = useState(false);
@@ -55,6 +57,46 @@ function CustomSelect({ value, onChange, options }) {
   );
 }
 
+
+// A +/- button: one step on press, then repeats after a short delay until released.
+// onStep(direction) returns false once the value can go no further, which ends the hold.
+function StepButton({ direction, label, icon, onStep, disabled }) {
+  const timers = useRef(null);
+  const onStepRef = useRef(onStep);
+  useEffect(() => { onStepRef.current = onStep; }, [onStep]);
+
+  const stop = useCallback(() => {
+    if (!timers.current) return;
+    clearTimeout(timers.current.delay);
+    clearInterval(timers.current.repeat);
+    timers.current = null;
+  }, []);
+  useEffect(() => stop, [stop]); // never leave a timer running after leaving the page
+
+  const start = (e) => {
+    if (e.button !== 0) return;
+    stop();
+    if (!onStepRef.current(direction)) return;
+    const t = { delay: null, repeat: null };
+    timers.current = t;
+    t.delay = setTimeout(() => {
+      t.repeat = setInterval(() => { if (!onStepRef.current(direction)) stop(); }, HOLD_REPEAT_MS);
+    }, HOLD_DELAY_MS);
+  };
+
+  return (
+    <button
+      type="button" className="limit-step" aria-label={label} title={label} disabled={disabled}
+      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      // The click that follows a press has detail > 0 and the press already stepped; keyboard
+      // activation has detail 0 and still works, and holding Enter repeats natively.
+      onClick={(e) => { if (e.detail === 0) onStep(direction); }}
+      onContextMenu={(e) => e.preventDefault()} // a long press on a phone would otherwise open a menu
+    >
+      <span className="material-icons-round">{icon}</span>
+    </button>
+  );
+}
 
 export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo, onLogout, showToast }) {
   const [profileOpen, setProfileOpen]   = useState(false);
@@ -112,10 +154,20 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
   const draftDirty = draftValid && draft !== limit.saved;
   const overSpace  = draftValid && available >= 0 && draft > available;
 
+  // Mirrors the field so a held button, ticking between renders, always steps from the latest value.
+  const limitInputRef = useRef('');
+  useEffect(() => { limitInputRef.current = limitInput; }, [limitInput]);
+
+  // Returns false when the value could not move (already at a bound), which ends a press-and-hold.
   const stepLimit = (direction) => {
-    const base = draftValid ? draft : limit.saved;
-    setLimitInput(String(Math.min(limit.max, Math.max(limit.min, base + direction * LIMIT_STEP_MB))));
+    const current = limitInputRef.current.trim() === '' ? NaN : Number(limitInputRef.current);
+    const base = Number.isInteger(current) && current >= limit.min && current <= limit.max ? current : limit.saved;
+    const next = String(Math.min(limit.max, Math.max(limit.min, base + direction * LIMIT_STEP_MB)));
+    const moved = next !== limitInputRef.current;
+    limitInputRef.current = next;
+    setLimitInput(next);
     setLimitError('');
+    return moved;
   };
 
   const saveLimit = async (e) => {
@@ -281,12 +333,10 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
             </div>
             <div className="limit-controls">
               <div className={`limit-stepper${limitInput !== '' && !draftValid ? ' limit-stepper--invalid' : ''}`}>
-                <button
-                  type="button" className="limit-step" aria-label="Decrease by 1 GB" title="Decrease by 1 GB"
-                  onClick={() => stepLimit(-1)} disabled={savingLimit || (draftValid ? draft : limit.saved) <= limit.min}
-                >
-                  <span className="material-icons-round">remove</span>
-                </button>
+                <StepButton
+                  direction={-1} label="Decrease by 1 GB" icon="remove" onStep={stepLimit}
+                  disabled={savingLimit || (draftValid ? draft : limit.saved) <= limit.min}
+                />
                 <input
                   type="number" className="limit-input" inputMode="numeric"
                   aria-label="Maximum upload size in megabytes" aria-invalid={limitInput !== '' && !draftValid}
@@ -294,12 +344,10 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
                   value={limitInput} onChange={e => { setLimitInput(e.target.value); setLimitError(''); }} disabled={savingLimit}
                 />
                 <span className="limit-unit">MB</span>
-                <button
-                  type="button" className="limit-step" aria-label="Increase by 1 GB" title="Increase by 1 GB"
-                  onClick={() => stepLimit(1)} disabled={savingLimit || (draftValid ? draft : limit.saved) >= limit.max}
-                >
-                  <span className="material-icons-round">add</span>
-                </button>
+                <StepButton
+                  direction={1} label="Increase by 1 GB" icon="add" onStep={stepLimit}
+                  disabled={savingLimit || (draftValid ? draft : limit.saved) >= limit.max}
+                />
               </div>
               <span className="limit-hint">{draftValid ? `= ${formatSize(draft * 1024 * 1024)}` : ''}</span>
               <button type="submit" className="btn btn-primary btn-sm" disabled={!draftDirty || savingLimit}>
