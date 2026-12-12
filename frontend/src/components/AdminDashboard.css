@@ -142,12 +142,12 @@
 
 .csel__option--selected {
   color: var(--accent);
-  background: rgba(37, 99, 235, 0.06);
+  background: rgba(var(--ink-rgb), 0.06);
   font-weight: 500;
 }
 
 .csel__option--selected:hover {
-  background: rgba(37, 99, 235, 0.1);
+  background: rgba(var(--ink-rgb), 0.1);
   color: var(--accent);
 }
 
@@ -291,7 +291,7 @@
 
 .limit-text .limit-free--warn,
 .limit-text .limit-free--warn strong {
-  color: #fcd34d;
+  color: var(--warning-text);
 }
 
 .limit-controls {
@@ -393,7 +393,7 @@
   flex-basis: 100%;
   margin: 0;
   font-size: 0.8rem;
-  color: #fca5a5;
+  color: var(--danger-text);
 }
 
 @media (max-width: 640px) {
@@ -567,7 +567,7 @@
 }
 
 .user-card__btn--danger:hover {
-  color: #fca5a5;
+  color: var(--danger-text);
   background: var(--danger-bg);
 }
 

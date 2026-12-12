@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { fetchShareInfo, checkShare, startShareDownload } from '../api';
+import ThemeToggle from './ThemeToggle';
 
 const TOKEN_LEN = 6;
 
@@ -82,20 +83,20 @@ function OtpInput({ value, onChange, hasError, disabled }) {
             textTransform: 'uppercase',
             borderRadius: '0.5rem',
             border: `2px solid ${
-              hasError && chars[i] !== undefined ? 'var(--error, #ef4444)' :
+              hasError && chars[i] !== undefined ? 'var(--danger)'         :
               focusedIdx === i                   ? 'var(--accent)'         :
               chars[i]                           ? 'var(--accent)'         :
                                                    'var(--border)'
             }`,
             background: focusedIdx === i
-              ? 'var(--accent-subtle, rgba(99,102,241,0.12))'
+              ? 'var(--accent-subtle)'
               : chars[i]
-                ? 'var(--accent-subtle, rgba(99,102,241,0.08))'
+                ? 'var(--accent-subtle)'
                 : 'var(--surface)',
             color: 'var(--text-primary)',
             outline: 'none',
             boxShadow: focusedIdx === i && !hasError
-              ? '0 0 0 3px rgba(99,102,241,0.25)'
+              ? '0 0 0 3px var(--accent-glow)'
               : 'none',
             cursor: i !== activeIdx && !chars[i] ? 'not-allowed' : 'text',
             opacity: i > activeIdx ? 0.45 : 1,
@@ -155,6 +156,7 @@ export default function ShareDownload({ showToast }) {
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: 'var(--bg)', padding: '1.5rem',
     }}>
+      <ThemeToggle className="theme-toggle--corner" />
       <div style={{
         width: '100%', maxWidth: '420px',
         background: 'var(--surface)',
@@ -172,7 +174,7 @@ export default function ShareDownload({ showToast }) {
         </div>
 
         {infoError ? (
-          <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--error, #ef4444)' }}>
+          <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--danger-text)' }}>
             <span className="material-icons-round" style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem' }}>link_off</span>
             {infoError}
           </div>
@@ -183,7 +185,7 @@ export default function ShareDownload({ showToast }) {
           </div>
         ) : done ? (
           <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
-            <span className="material-icons-round" style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem', color: 'var(--success, #22c55e)' }}>check_circle</span>
+            <span className="material-icons-round" style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem', color: 'var(--success)' }}>check_circle</span>
             <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.5rem' }}>
               <strong>{info.fileName}</strong> is downloading — check your browser's downloads.
             </p>
@@ -229,7 +231,7 @@ export default function ShareDownload({ showToast }) {
                 disabled={downloading}
               />
               {dlError && (
-                <p style={{ margin: '0.625rem 0 0', fontSize: '0.82rem', color: 'var(--error, #ef4444)', textAlign: 'center' }}>{dlError}</p>
+                <p style={{ margin: '0.625rem 0 0', fontSize: '0.82rem', color: 'var(--danger-text)', textAlign: 'center' }}>{dlError}</p>
               )}
             </div>
 
@@ -238,7 +240,7 @@ export default function ShareDownload({ showToast }) {
               disabled={downloading || !tokenFull}
               style={{
                 width: '100%', padding: '0.75rem', borderRadius: '0.5rem',
-                background: 'var(--accent)', color: '#fff', border: 'none',
+                background: 'var(--action-blue)', color: '#fff', border: 'none',
                 fontSize: '0.95rem', fontWeight: 600,
                 cursor: (downloading || !tokenFull) ? 'not-allowed' : 'pointer',
                 opacity: (downloading || !tokenFull) ? 0.6 : 1,

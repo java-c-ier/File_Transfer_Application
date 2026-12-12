@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser, fetchAdminSettings, updateAdminSettings, logout } from '../api';
 import { formatSize } from '../utils';
+import ThemeToggle from './ThemeToggle';
 import './AdminDashboard.css';
 
 const LIMIT_STEP_MB = 1024;   // the +/- buttons move by 1 GB
@@ -256,8 +257,8 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
     const active = s !== 'INACTIVE';
     return (
       <span style={{
-        background: active ? 'rgba(52,211,153,0.12)' : 'rgba(248,113,113,0.12)',
-        color:      active ? 'var(--success)' : 'var(--danger)',
+        background: active ? 'var(--success-bg)' : 'var(--danger-bg)',
+        color:      active ? 'var(--success-text)' : 'var(--danger-text)',
         padding: '0.2rem 0.55rem', borderRadius: 'var(--radius-sm)',
         fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.03em',
       }}>{active ? 'ACTIVE' : 'INACTIVE'}</span>
@@ -266,8 +267,8 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
 
   const roleBadge = (role) => (
     <span style={{
-      background: role === 'ADMIN' ? 'rgba(99,102,241,0.12)' : 'var(--hover)',
-      color:      role === 'ADMIN' ? 'var(--accent)' : 'var(--text-secondary)',
+      background: role === 'ADMIN' ? 'var(--accent)' : 'var(--hover)',
+      color:      role === 'ADMIN' ? 'var(--on-accent)' : 'var(--text-secondary)',
       padding: '0.2rem 0.55rem', borderRadius: 'var(--radius-sm)',
       fontSize: '0.75rem', fontWeight: 700,
     }}>{role}</span>
@@ -284,6 +285,7 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
           <h1>User Management</h1>
         </div>
         <div className="header-right">
+          <ThemeToggle />
           <div className="profile-wrapper" ref={profileRef}>
             <button
               className={`profile-avatar-btn${profileOpen ? ' active' : ''}`}
@@ -400,7 +402,7 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
             onChange={v => setFilter(f => ({ ...f, status: v }))}
             options={[
               { value: '',         label: 'All Statuses' },
-              { value: 'ACTIVE',   label: 'Active',   dot: '#10b981' },
+              { value: 'ACTIVE',   label: 'Active',   dot: 'var(--success)' },
               { value: 'INACTIVE', label: 'Inactive', dot: 'var(--danger)' },
             ]}
           />
@@ -564,7 +566,7 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
                       value={form.status}
                       onChange={v => setForm({ ...form, status: v })}
                       options={[
-                        { value: 'ACTIVE',   label: 'Active',   dot: '#10b981' },
+                        { value: 'ACTIVE',   label: 'Active',   dot: 'var(--success)' },
                         { value: 'INACTIVE', label: 'Inactive', dot: 'var(--danger)' },
                       ]}
                     />

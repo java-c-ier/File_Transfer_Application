@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#161616" />
+    <!-- Pick the saved mode (else the device's) before first paint, so a light-mode user never sees a dark flash. -->
+    <script>
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+        if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#fafafa');
+      } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+    </script>
     <meta name="description" content="Secure file transfer portal for cross-server file management" />
     <title>File Transfer</title>
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { fetchFiles, fetchStats, createFolder, deleteItem, fetchText, saveText, logout, subscribeToChanges, previewFile, createShare, setKeep } from '../api';
 import { useTransfers } from '../TransferContext';
+import ThemeToggle from './ThemeToggle';
 import { formatSize, formatDate, formatExpiry, getFileIcon, pathUrl } from '../utils';
 import './FileManager.css';
 
@@ -576,6 +577,7 @@ export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenP
               <span className="material-icons-round">manage_accounts</span>
             </button>
           )}
+          <ThemeToggle />
           <div className="profile-wrapper" ref={profileRef}>
             <button
               className={`profile-avatar-btn${profileOpen ? ' active' : ''}`}
@@ -871,7 +873,7 @@ export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenP
                     {/* Token display */}
                     <div style={{
                       flex: 1, padding: '0.625rem 0.875rem', borderRadius: '0.5rem',
-                      background: 'var(--surface-alt, rgba(99,102,241,0.08))',
+                      background: 'var(--surface-alt)',
                       border: '1px solid var(--border)',
                       fontFamily: 'monospace', fontSize: '1.35rem', fontWeight: 700,
                       letterSpacing: '0.25em', color: 'var(--accent)',

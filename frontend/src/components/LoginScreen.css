@@ -4,8 +4,8 @@
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(37, 99, 235, 0.08) 0%, transparent 60%),
-    radial-gradient(ellipse at 80% 20%, rgba(16, 185, 129, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 20% 50%, var(--bg-glow) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, var(--bg-glow) 0%, transparent 50%),
     var(--bg-primary);
   padding: 20px;
 }
@@ -26,7 +26,7 @@
 .login-logo {
   width: 80px;
   height: 80px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   border-radius: 20px;
   display: flex;
   align-items: center;
@@ -34,12 +34,12 @@
   margin: 0 auto 24px;
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-top-color: rgba(255, 255, 255, 0.25);
-  border-left-color: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(var(--ink-rgb), 0.12);
+  border-top-color: rgba(var(--ink-rgb), 0.25);
+  border-left-color: rgba(var(--ink-rgb), 0.18);
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    inset 0 1px 0 rgba(var(--ink-rgb), 0.15);
 }
 
 .logo-icon-img {
@@ -109,7 +109,7 @@
   text-align: center;
   font-size: 28px;
   font-weight: 700;
-  border: 2px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -119,15 +119,16 @@
   caret-color: transparent;
 }
 
+/* A typed digit: a clearer border than an empty box, but quieter than the active one. */
+.otp-box.filled {
+  border-color: var(--border-hover);
+  background: rgba(var(--ink-rgb), 0.06);
+}
+
+/* The active box: the only one with the full-strength border and a ring. */
 .otp-box:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.otp-box:not(:placeholder-shown),
-.otp-box[value]:not([value=""]) {
-  border-color: var(--accent);
-  background: rgba(37, 99, 235, 0.06);
 }
 
 .otp-boxes.error .otp-box {
@@ -140,8 +141,8 @@
   font-size: 13px;
   margin-bottom: 20px;
   padding: 10px 14px;
-  background: rgba(37, 99, 235, 0.08);
-  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: rgba(var(--ink-rgb), 0.08);
+  border: 1px solid rgba(var(--ink-rgb), 0.25);
   border-radius: var(--radius-sm);
   text-align: center;
 }
@@ -218,7 +219,7 @@
 }
 
 .email-suggestions li.active {
-  background: rgba(37, 99, 235, 0.15);
+  background: rgba(var(--ink-rgb), 0.15);
 }
 
 .email-suggestion-text {
@@ -262,6 +263,16 @@
 .btn-back:focus-visible {
   outline: 2px solid var(--accent-hover);
   outline-offset: 2px;
+}
+
+/* Send OTP and Sign In follow the theme: white in dark mode, black in light mode. */
+.login-card .btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.login-card .btn-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: var(--shadow-glow);
 }
 
 @keyframes shake {

@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { requestOtp, verifyOtp } from '../api';
 import { addRecentEmail } from '../loginMemory';
 import EmailSuggestInput from './EmailSuggestInput';
+import ThemeToggle from './ThemeToggle';
 import './LoginScreen.css';
 
 export default function LoginScreen({ onLogin }) {
@@ -99,6 +100,7 @@ export default function LoginScreen({ onLogin }) {
 
   return (
     <div className="login-screen">
+      <ThemeToggle className="theme-toggle--corner" />
       <div className="login-card">
         <div className="login-logo">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="logo-icon-img" />
@@ -138,7 +140,7 @@ export default function LoginScreen({ onLogin }) {
                   <input
                     key={i}
                     ref={el => inputRefs.current[i] = el}
-                    className="otp-box"
+                    className={`otp-box${digit ? ' filled' : ''}`}
                     type="text"
                     inputMode="numeric"
                     maxLength={2}
