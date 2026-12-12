@@ -398,8 +398,51 @@
 
 @media (max-width: 640px) {
   .limit-card { padding: 1rem; }
-  .limit-controls { width: 100%; }
-  .limit-hint { min-width: 0; }
+  .limit-controls { width: 100%; row-gap: 8px; }
+
+  /* The stepper stretches and Save stays beside it; the size hint becomes a caption underneath. */
+  .limit-stepper {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .limit-input {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .limit-controls button[type="submit"] {
+    align-self: stretch;
+    min-height: 44px;
+    padding-inline: 20px;
+  }
+
+  .limit-hint {
+    order: 3;
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .limit-hint:empty {
+    display: none;
+  }
+}
+
+/* The smallest phones: tighten the stepper so a seven-digit value (1048576 MB) still fits the field. */
+@media (max-width: 360px) {
+  .limit-step {
+    width: 40px;
+  }
+
+  .limit-input {
+    padding: 0 2px;
+    font-size: 0.9rem;
+  }
+
+  .limit-controls button[type="submit"] {
+    padding-inline: 14px;
+  }
 }
 
 /* ── Filter bar on phones ──
@@ -469,14 +512,14 @@
 }
 
 .user-card__username {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   font-family: monospace;
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
 
 .user-card__email {
-  margin: 2px 0 0;
+  margin: 6px 0 0;
   font-size: 0.9rem;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
@@ -487,7 +530,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .user-card__actions {
