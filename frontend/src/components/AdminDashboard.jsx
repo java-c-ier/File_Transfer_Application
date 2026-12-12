@@ -427,7 +427,8 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
             (!filter.status || u.status === filter.status)
           );
           return (
-          <div style={{ background: 'var(--card-bg, var(--bg-card))', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', overflowX: 'auto' }}>
+          <>
+          <div className="user-table-wrap" style={{ background: 'var(--card-bg, var(--bg-card))', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', textAlign: 'left', color: 'var(--text)' }}>
               <thead style={{ borderBottom: '1px solid var(--border)' }}>
                 <tr>
@@ -471,6 +472,37 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
               </tbody>
             </table>
           </div>
+
+          {/* Phones: one card per user, so role, status and the buttons are not off screen. */}
+          <div className="user-cards">
+            {filtered.length === 0 && <p className="user-cards__empty">No users match the filter.</p>}
+            {filtered.map(u => (
+              <div className="user-card" key={u.username}>
+                <div className="user-card__top">
+                  <span className="user-card__name">
+                    {[u.firstName, u.lastName].filter(Boolean).join(' ') || <span style={{ color: 'var(--text-muted)' }}>—</span>}
+                  </span>
+                  {statusBadge(u.status)}
+                </div>
+                <p className="user-card__username">{u.username}</p>
+                <p className="user-card__email">{u.email}</p>
+                <div className="user-card__bottom">
+                  {roleBadge(u.role)}
+                  <div className="user-card__actions">
+                    <button className="user-card__btn" onClick={() => openEdit(u)} aria-label={`Edit ${u.username}`} title="Edit">
+                      <span className="material-icons-round">edit</span>
+                    </button>
+                    {u.username !== sessionInfo.username && (
+                      <button className="user-card__btn user-card__btn--danger" onClick={() => setDeleteData({ name: u.username })} aria-label={`Delete ${u.username}`} title="Delete">
+                        <span className="material-icons-round">delete_outline</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
           );
         })()}
       </div>
