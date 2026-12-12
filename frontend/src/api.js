@@ -104,6 +104,21 @@ export async function updateAdminUser(oldUsername, newEmail, role, firstName, la
   return res.json();
 }
 
+export async function fetchAdminSettings() {
+  const res = await fetch(`${API_BASE()}/api/admin/settings`, { credentials: 'include' });
+  return res.json();
+}
+
+export async function updateAdminSettings(maxFileSizeMb) {
+  const res = await fetch(`${API_BASE()}/api/admin/settings`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ maxFileSizeMb }),
+  });
+  return res.json();
+}
+
 export async function deleteAdminUser(username) {
   const res = await fetch(
     `${API_BASE()}/api/admin/users?username=${encodeURIComponent(username)}`,

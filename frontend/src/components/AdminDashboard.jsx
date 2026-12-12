@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { fetchAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser, logout } from '../api';
+import { fetchAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser, fetchAdminSettings, updateAdminSettings, logout } from '../api';
+import { formatSize } from '../utils';
 import './AdminDashboard.css';
+
+const LIMIT_STEP_MB = 1024; // the +/- buttons move by 1 GB
 
 function CustomSelect({ value, onChange, options }) {
   const [open, setOpen]       = useState(false);
@@ -86,6 +89,43 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
   }, [showToast]);
 
   useEffect(() => { loadUsers(); }, [loadUsers]);
+
+  // Upload limit: `saved` is what the server enforces, the input holds the unsaved edit.
+  const [limit, setLimit]           = useState(null); // { saved, min, max } in MB
+  const [limitInput, setLimitInput] = useState('');
+  const [savingLimit, setSavingLimit] = useState(false);
+
+  useEffect(() => {
+    fetchAdminSettings()
+      .then(s => {
+        setLimit({ saved: s.maxFileSizeMb, min: s.minAllowedFileSizeMb, max: s.maxAllowedFileSizeMb });
+        setLimitInput(String(s.maxFileSizeMb));
+      })
+      .catch(() => showToast('Failed to load the upload limit', 'error'));
+  }, [showToast]);
+
+  const draft      = limitInput.trim() === '' ? NaN : Number(limitInput);
+  const draftValid = limit && Number.isInteger(draft) && draft >= limit.min && draft <= limit.max;
+  const draftDirty = draftValid && draft !== limit.saved;
+
+  const stepLimit = (direction) => {
+    const base = draftValid ? draft : limit.saved;
+    setLimitInput(String(Math.min(limit.max, Math.max(limit.min, base + direction * LIMIT_STEP_MB))));
+  };
+
+  const saveLimit = async (e) => {
+    e.preventDefault();
+    if (!draftDirty) return;
+    setSavingLimit(true);
+    try {
+      const res = await updateAdminSettings(draft);
+      if (res.error) { showToast(res.error, 'error'); return; }
+      setLimit(l => ({ ...l, saved: res.maxFileSizeMb }));
+      setLimitInput(String(res.maxFileSizeMb));
+      showToast(`Upload limit set to ${formatSize(res.maxFileSizeMb * 1024 * 1024)}`, 'success');
+    } catch { showToast('Failed to save the upload limit', 'error'); }
+    finally { setSavingLimit(false); }
+  };
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -220,6 +260,45 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
       </header>
 
       <div style={{ maxWidth: '960px', margin: '2rem auto', padding: '0 1rem' }}>
+        {limit && (
+          <form className="limit-card" onSubmit={saveLimit}>
+            <div className="limit-text">
+              <h2>Maximum upload size</h2>
+              <p>The largest single file anyone can upload. It applies from the next upload, no restart needed.</p>
+            </div>
+            <div className="limit-controls">
+              <div className={`limit-stepper${limitInput !== '' && !draftValid ? ' limit-stepper--invalid' : ''}`}>
+                <button
+                  type="button" className="limit-step" aria-label="Decrease by 1 GB" title="Decrease by 1 GB"
+                  onClick={() => stepLimit(-1)} disabled={savingLimit || (draftValid ? draft : limit.saved) <= limit.min}
+                >
+                  <span className="material-icons-round">remove</span>
+                </button>
+                <input
+                  type="number" className="limit-input" inputMode="numeric"
+                  aria-label="Maximum upload size in megabytes" aria-invalid={limitInput !== '' && !draftValid}
+                  min={limit.min} max={limit.max} step="1"
+                  value={limitInput} onChange={e => setLimitInput(e.target.value)} disabled={savingLimit}
+                />
+                <span className="limit-unit">MB</span>
+                <button
+                  type="button" className="limit-step" aria-label="Increase by 1 GB" title="Increase by 1 GB"
+                  onClick={() => stepLimit(1)} disabled={savingLimit || (draftValid ? draft : limit.saved) >= limit.max}
+                >
+                  <span className="material-icons-round">add</span>
+                </button>
+              </div>
+              <span className="limit-hint">{draftValid ? `= ${formatSize(draft * 1024 * 1024)}` : ''}</span>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={!draftDirty || savingLimit}>
+                {savingLimit ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+            {limitInput !== '' && !draftValid && (
+              <p className="limit-error">Enter a whole number of MB between {limit.min} and {limit.max.toLocaleString()}.</p>
+            )}
+          </form>
+        )}
+
         <div className="admin-bar">
           <h2>System Users</h2>
           <button className="btn btn-primary" onClick={openCreate}>
