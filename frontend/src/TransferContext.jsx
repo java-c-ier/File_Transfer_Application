@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { createUploadManager, createDownloadManager, willUsePicker, startNativeDownload } from './transferManager';
 import TransferPanel from './components/TransferPanel';
+import { TransferContext } from './useTransfers';
 
 // ---------------------------------------------------------------------------
 // Transfer engine, lifted ABOVE the screens.
@@ -16,14 +17,6 @@ import TransferPanel from './components/TransferPanel';
 // (the browser aborts in-flight requests). We guard that with a beforeunload
 // confirmation prompt while transfers are active.
 // ---------------------------------------------------------------------------
-
-const TransferContext = createContext(null);
-
-export function useTransfers() {
-  const ctx = useContext(TransferContext);
-  if (!ctx) throw new Error('useTransfers must be used within <TransferProvider>');
-  return ctx;
-}
 
 export function TransferProvider({ showToast, children }) {
   const [transfers, setTransfers]   = useState([]);

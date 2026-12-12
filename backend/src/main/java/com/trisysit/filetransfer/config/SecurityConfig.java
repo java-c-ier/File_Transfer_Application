@@ -37,7 +37,7 @@ public class SecurityConfig {
                 headers.contentTypeOptions(c -> {});
                 headers.frameOptions(f -> f.deny());
                 headers.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN));
-                headers.permissionsPolicy(p -> p.policy("camera=(), microphone=()"));
+                headers.permissionsPolicyHeader(p -> p.policy("camera=(), microphone=()"));
                 headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'"));
             })
             .authorizeHttpRequests(auth -> auth

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { fetchFiles, fetchStats, createFolder, deleteItem, fetchText, saveText, logout, subscribeToChanges, previewFile, createShare, setKeep } from '../api';
-import { useTransfers } from '../TransferContext';
+import { useTransfers } from '../useTransfers';
 import ThemeToggle from './ThemeToggle';
 import { formatSize, formatDate, formatExpiry, getFileIcon, pathUrl } from '../utils';
 import './FileManager.css';
@@ -79,7 +79,7 @@ function KeptLabel({ inherited }) {
 // NOT on every transfer-progress tick.
 // ---------------------------------------------------------------------------
 const FileList = memo(function FileList({
-  files, sessionInfo, canKeep, showKept,
+  files, canKeep, showKept,
   onNavigate, onDownloadFile, onDownloadZip, onDelete, onContextMenu,
   onUploadClick, onPreview, onShare, onToggleKeep,
 }) {
@@ -177,7 +177,7 @@ const FileList = memo(function FileList({
 // ---------------------------------------------------------------------------
 // FileManager
 // ---------------------------------------------------------------------------
-export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenProfile, showToast }) {
+export default function FileManager({ onNavigate, sessionInfo, onLogout, showToast }) {
   const [profileOpen, setProfileOpen]       = useState(false);
   const [profileClosing, setProfileClosing] = useState(false);
   const profileRef                          = useRef(null);
@@ -208,7 +208,6 @@ export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenP
   const [deleteData, setDeleteData]         = useState(null);
   const [isClosingDelete, setIsClosingDelete] = useState(false);
   const [conflictData, setConflictData]     = useState(null); // { fileName, reason, resolve }
-  const conflictResolverRef                 = useRef(null);
   const [shareData, setShareData]           = useState(null); // null | { loading, fileName } | { shareId, token, fileName, shareUrl }
   const [activeTab, setActiveTab]           = useState(() => localStorage.getItem('activeTab') || 'files');
   const [editorContent, setEditorContent]   = useState('');
@@ -702,7 +701,6 @@ export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenP
             <div className="file-list">
               <FileList
                 files={files}
-                sessionInfo={sessionInfo}
                 canKeep={canKeep}
                 showKept={retentionDays > 0}
                 onToggleKeep={handleToggleKeep}

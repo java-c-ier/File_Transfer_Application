@@ -131,7 +131,15 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
     } finally { setLoading(false); }
   }, [showToast]);
 
-  useEffect(() => { loadUsers(); }, [loadUsers]);
+  // First load. `loading` already starts true, so nothing needs setting before the request.
+  useEffect(() => {
+    let cancelled = false;
+    fetchAdminUsers()
+      .then(data => { if (!cancelled) setUsers(data.users || []); })
+      .catch(() => { if (!cancelled) showToast('Failed to load users', 'error'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [showToast]);
 
   // Upload limit: `saved` is what the server enforces, the input holds the unsaved edit.
   const [limit, setLimit]           = useState(null); // { saved, min, max } in MB

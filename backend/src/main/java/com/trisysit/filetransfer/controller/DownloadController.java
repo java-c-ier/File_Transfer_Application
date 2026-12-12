@@ -127,7 +127,7 @@ public class DownloadController {
 
         long fileSize = Files.size(fullPath);
         if (fileSize > 50L * 1024 * 1024) {
-            throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "File too large to preview (max 50 MB)");
+            throw new ResponseStatusException(CONTENT_TOO_LARGE, "File too large to preview (max 50 MB)");
         }
 
         String ext  = fullPath.getFileName().toString();

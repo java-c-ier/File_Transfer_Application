@@ -109,18 +109,20 @@ function OtpInput({ value, onChange, hasError, disabled }) {
   );
 }
 
-export default function ShareDownload({ showToast }) {
+export default function ShareDownload() {
   const id = new URLSearchParams(window.location.search).get('id');
 
   const [info, setInfo]           = useState(null);
   const [infoError, setInfoError] = useState(null);
+  // A link with no id can't be loaded; that's known immediately, so it isn't kept in state.
+  const shownError = infoError || (id ? null : 'Incomplete share link — make sure you copied the full URL including the ?id= part.');
   const [token, setToken]         = useState('');
   const [downloading, setDownloading] = useState(false);
   const [done, setDone]           = useState(false);
   const [dlError, setDlError]     = useState(null);
 
   useEffect(() => {
-    if (!id) { setInfoError('Incomplete share link — make sure you copied the full URL including the ?id= part.'); return; }
+    if (!id) return;
     fetchShareInfo(id).then(({ ok, status, data }) => {
       if (!ok) setInfoError(data.error || (status === 410 ? 'This link has expired.' : 'Share not found.'));
       else setInfo(data);
@@ -173,10 +175,10 @@ export default function ShareDownload({ showToast }) {
           </div>
         </div>
 
-        {infoError ? (
+        {shownError ? (
           <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--danger-text)' }}>
             <span className="material-icons-round" style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem' }}>link_off</span>
-            {infoError}
+            {shownError}
           </div>
         ) : !info ? (
           <div style={{ textAlign: 'center', padding: '2rem 0', color: 'var(--text-secondary)' }}>

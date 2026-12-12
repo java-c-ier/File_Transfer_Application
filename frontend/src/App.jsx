@@ -26,7 +26,7 @@ const screenUrl = (screen) =>
 
 export default function App() {
   const [sessionInfo, setSessionInfo]     = useState(null);
-  const [loading, setLoading]             = useState(true);
+  const [loading, setLoading]             = useState(() => screenFromUrl() !== 'share');
   const [showProfile, setShowProfile]     = useState(false);
   const [toasts, setToasts]               = useState([]);
   const [screenLeaving, setScreenLeaving] = useState(false);
@@ -74,7 +74,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (currentScreen === 'share') { setLoading(false); return; }
+    if (currentScreen === 'share') return;
     fetchMe()
       .then(res => { if (res.success && res.user) setSessionInfo(res.user); })
       .catch(() => {})
@@ -103,7 +103,7 @@ export default function App() {
     return (
       <>
         <Suspense fallback={<div style={{ color: 'var(--text-primary)', padding: '2rem', textAlign: 'center' }}>Loading…</div>}>
-          <ShareDownload showToast={showToast} />
+          <ShareDownload />
         </Suspense>
         <Toast toasts={toasts} onDismiss={id => setToasts(prev => prev.filter(t => t.id !== id))} />
       </>
@@ -141,7 +141,6 @@ export default function App() {
         onNavigate={navigateTo}
         sessionInfo={sessionInfo}
         onLogout={handleLogout}
-        onOpenProfile={() => setShowProfile(true)}
         showToast={showToast}
       />
     );
