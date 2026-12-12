@@ -1,13 +1,13 @@
 package com.trisysit.filetransfer.controller;
 
 import tools.jackson.databind.ObjectMapper;
+import com.trisysit.filetransfer.service.SettingsService;
 import com.trisysit.filetransfer.service.SseService;
 import com.trisysit.filetransfer.service.StatsService;
 import com.trisysit.filetransfer.util.PathUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,18 +33,18 @@ public class UploadController {
     private final Path uploadDir;
     private final SseService sseService;
     private final StatsService statsService;
-    private final long maxFileSizeBytes;
+    private final SettingsService settings;
     private final Path chunksTmpDir;
     private final ObjectMapper mapper = new ObjectMapper();
     // Per-uploadId locks to prevent meta.json race condition
     private final ConcurrentHashMap<String, Object> chunkLocks = new ConcurrentHashMap<>();
 
     public UploadController(Path uploadDir, SseService sseService, StatsService statsService,
-                            @Value("${app.max-file-size-mb:500}") long maxFileSizeMb) throws IOException {
+                            SettingsService settings) throws IOException {
         this.uploadDir        = uploadDir;
         this.sseService       = sseService;
         this.statsService     = statsService;
-        this.maxFileSizeBytes = maxFileSizeMb * 1024 * 1024;
+        this.settings         = settings;
         this.chunksTmpDir     = uploadDir.resolve(".chunks");
         Files.createDirectories(chunksTmpDir);
         cleanOrphanedChunks();
@@ -89,6 +89,7 @@ public class UploadController {
     public ResponseEntity<Map<String, Object>> uploadStream(HttpServletRequest request,
                                                             Principal principal) throws IOException {
 
+        long maxFileSizeBytes = settings.maxFileSizeBytes(); // read per request so an admin change applies at once
         String fileName  = request.getHeader("X-File-Name");
         String subfolder = Optional.ofNullable(request.getHeader("X-Upload-Path")).orElse("");
         long byteOffset  = parseLong(request.getHeader("X-Byte-Offset"), 0L);
@@ -180,6 +181,7 @@ public class UploadController {
     public ResponseEntity<Map<String, Object>> uploadChunk(HttpServletRequest request,
                                                            Principal principal) throws IOException {
 
+        long maxFileSizeBytes = settings.maxFileSizeBytes();
         String uploadId    = request.getHeader("X-Upload-Id");
         String chunkIndex  = request.getHeader("X-Chunk-Index");
         String totalChunks = request.getHeader("X-Total-Chunks");
