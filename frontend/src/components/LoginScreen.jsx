@@ -103,7 +103,7 @@ export default function LoginScreen({ onLogin }) {
       <ThemeToggle className="theme-toggle--corner" />
       <div className="login-card">
         <div className="login-logo">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="logo-icon-img" />
+          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} alt="" className="logo-icon-img" />
         </div>
         <h1>File Transfer</h1>
 

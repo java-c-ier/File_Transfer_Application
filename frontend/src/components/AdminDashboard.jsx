@@ -281,7 +281,7 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
           <button className="btn btn-ghost" onClick={() => onNavigate('files')}>
             <span className="material-icons-round">arrow_back</span>
           </button>
-          <span className="material-icons-round logo-icon-sm">admin_panel_settings</span>
+          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} alt="" className="logo-icon-sm" />
           <h1>User Management</h1>
         </div>
         <div className="header-right">

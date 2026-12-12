@@ -564,7 +564,7 @@ export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenP
       {/* ── Header ── */}
       <header className="app-header">
         <div className="header-left">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="logo-icon-sm" />
+          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} alt="" className="logo-icon-sm" />
           <h1>File Transfer</h1>
         </div>
         <div className="header-right">

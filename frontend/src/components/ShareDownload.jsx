@@ -166,7 +166,7 @@ export default function ShareDownload({ showToast }) {
         boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-          <span className="material-icons-round" style={{ fontSize: '2rem', color: 'var(--accent)' }}>cloud_download</span>
+          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} alt="" className="logo-share" style={{ width: '2.5rem', height: '2.5rem' }} />
           <div>
             <h1 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>Secure File Download</h1>
             <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Enter the one-time token to download</p>

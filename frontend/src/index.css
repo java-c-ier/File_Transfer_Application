@@ -130,7 +130,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ===== Theme toggle ===== */
+/* ===== Theme toggle and logo ===== */
 .theme-toggle--corner {
   position: fixed;
   top: 16px;
@@ -139,6 +139,13 @@ body {
   min-width: 44px;
   min-height: 44px;
   justify-content: center;
+}
+
+/* The logo file is the white mark; in light mode it is inverted to black. */
+[data-theme="light"] img.logo-icon-sm,
+[data-theme="light"] .logo-icon-img,
+[data-theme="light"] .logo-share {
+  filter: invert(1);
 }
 
 /* ===== Autofill ===== */
