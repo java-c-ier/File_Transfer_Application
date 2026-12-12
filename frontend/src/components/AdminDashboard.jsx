@@ -410,8 +410,10 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
               <button
                 className={`btn btn-ghost btn-sm admin-filter-clear-btn${active ? '' : ' admin-filter-clear-btn--disabled'}`}
                 onClick={() => active && setFilter({ query: '', role: '', status: '' })}
+                aria-label="Clear filters" title="Clear filters"
               >
-                <span className="material-icons-round">filter_alt_off</span> Clear
+                <span className="material-icons-round">filter_alt_off</span>
+                <span className="admin-filter-clear-text">Clear</span>
               </button>
             );
           })()}

@@ -401,3 +401,42 @@
   .limit-controls { width: 100%; }
   .limit-hint { min-width: 0; }
 }
+
+/* ── Filter bar on phones ──
+   Two 150px dropdowns plus Clear leave no room for the search box in one row, so the search takes
+   its own row and the dropdowns share the next one. */
+@media (max-width: 640px) {
+  .admin-filter-bar {
+    flex-wrap: wrap;
+    row-gap: 0.625rem;
+  }
+
+  .admin-filter-search {
+    flex: 1 1 100%;
+  }
+
+  .admin-filter-bar .csel {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* A label that cannot fit is cut off rather than wrapped, so both dropdowns stay the same height. */
+  .admin-filter-bar .csel__label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Clear shrinks to its icon to leave the dropdowns room for their text. */
+  .admin-filter-clear-text {
+    display: none;
+  }
+
+  .admin-filter-clear-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
