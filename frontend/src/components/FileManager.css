@@ -518,6 +518,23 @@
   background: var(--accent-subtle);
 }
 
+/* Holds the retention and max-size pills so they sit side by side and wrap on narrow screens. */
+.list-notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 20px 0 14px;
+}
+
+.list-notices .retention-notice {
+  margin: 0;
+}
+
+/* The size limit sits at the right edge of the row, in line with the file list below. */
+.list-notices .limit-notice {
+  margin-left: auto;
+}
+
 .retention-notice {
   display: inline-flex;
   align-items: center;

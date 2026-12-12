@@ -675,11 +675,21 @@ export default function FileManager({ onNavigate, sessionInfo, onLogout, onOpenP
 
           {/* ── File list ── */}
           <div className={`file-list-container${canKeep ? ' file-list-container--admin' : ''}`}>
-            {retentionDays > 0 && (
-              <p className="retention-notice">
-                <span className="material-icons-round" aria-hidden="true">auto_delete</span>
-                <span>Files are deleted automatically <strong>{retentionDays} days</strong> after their last change.</span>
-              </p>
+            {(retentionDays > 0 || stats?.maxUploadSize > 0) && (
+              <div className="list-notices">
+                {retentionDays > 0 && (
+                  <p className="retention-notice">
+                    <span className="material-icons-round" aria-hidden="true">auto_delete</span>
+                    <span>Files are deleted automatically <strong>{retentionDays} days</strong> after their last change.</span>
+                  </p>
+                )}
+                {stats?.maxUploadSize > 0 && (
+                  <p className="retention-notice limit-notice">
+                    <span className="material-icons-round" aria-hidden="true">upload_file</span>
+                    <span>Maximum file size: <strong>{formatSize(stats.maxUploadSize)}</strong></span>
+                  </p>
+                )}
+              </div>
             )}
             <div className="file-list-header">
               <span className="col-name">Name</span>
