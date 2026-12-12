@@ -279,6 +279,21 @@
   color: var(--text-secondary);
 }
 
+.limit-text .limit-free {
+  margin-top: 6px;
+  font-size: 0.8rem;
+}
+
+.limit-text .limit-free strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.limit-text .limit-free--warn,
+.limit-text .limit-free--warn strong {
+  color: #fcd34d;
+}
+
 .limit-controls {
   display: flex;
   flex-wrap: wrap;

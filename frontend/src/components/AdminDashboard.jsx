@@ -94,12 +94,15 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
   const [limit, setLimit]           = useState(null); // { saved, min, max } in MB
   const [limitInput, setLimitInput] = useState('');
   const [savingLimit, setSavingLimit] = useState(false);
+  const [available, setAvailable]   = useState(-1);   // free MB on the server's upload disk, -1 = unknown
+  const [limitError, setLimitError]   = useState('');  // the server's reason for refusing a save
 
   useEffect(() => {
     fetchAdminSettings()
       .then(s => {
         setLimit({ saved: s.maxFileSizeMb, min: s.minAllowedFileSizeMb, max: s.maxAllowedFileSizeMb });
         setLimitInput(String(s.maxFileSizeMb));
+        setAvailable(s.availableMb ?? -1);
       })
       .catch(() => showToast('Failed to load the upload limit', 'error'));
   }, [showToast]);
@@ -107,10 +110,12 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
   const draft      = limitInput.trim() === '' ? NaN : Number(limitInput);
   const draftValid = limit && Number.isInteger(draft) && draft >= limit.min && draft <= limit.max;
   const draftDirty = draftValid && draft !== limit.saved;
+  const overSpace  = draftValid && available >= 0 && draft > available;
 
   const stepLimit = (direction) => {
     const base = draftValid ? draft : limit.saved;
     setLimitInput(String(Math.min(limit.max, Math.max(limit.min, base + direction * LIMIT_STEP_MB))));
+    setLimitError('');
   };
 
   const saveLimit = async (e) => {
@@ -119,7 +124,9 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
     setSavingLimit(true);
     try {
       const res = await updateAdminSettings(draft);
-      if (res.error) { showToast(res.error, 'error'); return; }
+      if (typeof res.availableMb === 'number') setAvailable(res.availableMb); // a refusal reports the current free space too
+      if (res.error) { setLimitError(res.error); showToast(res.error, 'error'); return; }
+      setLimitError('');
       setLimit(l => ({ ...l, saved: res.maxFileSizeMb }));
       setLimitInput(String(res.maxFileSizeMb));
       showToast(`Upload limit set to ${formatSize(res.maxFileSizeMb * 1024 * 1024)}`, 'success');
@@ -265,6 +272,12 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
             <div className="limit-text">
               <h2>Maximum upload size</h2>
               <p>The largest single file anyone can upload. It applies from the next upload, no restart needed.</p>
+              {available >= 0 && (
+                <p className={`limit-free${overSpace ? ' limit-free--warn' : ''}`}>
+                  Free disk space on the server: <strong>{formatSize(available * 1024 * 1024)}</strong>
+                  {overSpace && ' — less than this limit, so saving will be refused'}
+                </p>
+              )}
             </div>
             <div className="limit-controls">
               <div className={`limit-stepper${limitInput !== '' && !draftValid ? ' limit-stepper--invalid' : ''}`}>
@@ -278,7 +291,7 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
                   type="number" className="limit-input" inputMode="numeric"
                   aria-label="Maximum upload size in megabytes" aria-invalid={limitInput !== '' && !draftValid}
                   min={limit.min} max={limit.max} step="1"
-                  value={limitInput} onChange={e => setLimitInput(e.target.value)} disabled={savingLimit}
+                  value={limitInput} onChange={e => { setLimitInput(e.target.value); setLimitError(''); }} disabled={savingLimit}
                 />
                 <span className="limit-unit">MB</span>
                 <button
@@ -293,8 +306,10 @@ export default function AdminDashboard({ onNavigate, sessionInfo, setSessionInfo
                 {savingLimit ? 'Saving…' : 'Save'}
               </button>
             </div>
-            {limitInput !== '' && !draftValid && (
+            {limitInput !== '' && !draftValid ? (
               <p className="limit-error">Enter a whole number of MB between {limit.min} and {limit.max.toLocaleString()}.</p>
+            ) : limitError && (
+              <p className="limit-error" role="alert">{limitError}</p>
             )}
           </form>
         )}

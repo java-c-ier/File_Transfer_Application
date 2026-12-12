@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Lives under /api/admin, so SecurityConfig already limits it to admins. */
@@ -42,15 +43,20 @@ public class SettingsController {
             statsService.invalidateAll(); // cached stats carry the old limit
             log.info("[ADMIN] set_max_file_size from={}MB to={}MB by={}", before, req.maxFileSizeMb(), principal.getName());
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            Map<String, Object> body = current();
+            body.put("error", e.getMessage()); // current() carries the free space so the page can show it
+            return ResponseEntity.badRequest().body(body);
         }
         return ResponseEntity.ok(current());
     }
 
     private Map<String, Object> current() {
-        return Map.of(
-                "maxFileSizeMb",        settings.maxFileSizeMb(),
-                "minAllowedFileSizeMb", SettingsService.MIN_FILE_SIZE_MB,
-                "maxAllowedFileSizeMb", SettingsService.MAX_FILE_SIZE_MB);
+        long available = settings.availableBytes();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("maxFileSizeMb",        settings.maxFileSizeMb());
+        body.put("minAllowedFileSizeMb", SettingsService.MIN_FILE_SIZE_MB);
+        body.put("maxAllowedFileSizeMb", SettingsService.MAX_FILE_SIZE_MB);
+        body.put("availableMb",          available < 0 ? -1 : available / (1024 * 1024));
+        return body;
     }
 }
