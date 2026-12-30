@@ -970,7 +970,7 @@ __metadata:
     eslint-plugin-react-refresh: "npm:^0.5.3"
     globals: "npm:^17.6.0"
     jiti: "npm:^2.7.0"
-    mammoth: "npm:^1.12.0"
+    mammoth: "npm:^1.13.1"
     react: "npm:^19.2.7"
     react-dom: "npm:^19.2.7"
     vite: "npm:~8.1.7"
@@ -1379,7 +1379,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mammoth@npm:^1.12.0":
+"mammoth@npm:^1.13.1":
   version: 1.13.1
   resolution: "mammoth@npm:1.13.1"
   dependencies:
